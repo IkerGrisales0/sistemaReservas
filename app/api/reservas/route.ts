@@ -16,42 +16,35 @@ export async function POST(request: Request) {
     if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
 
     const body = await request.json();
-    const { restaurantId, date, time, people } = body;
+    const { restaurantId, date, time, people, specialRequests } = body;
 
     if (!restaurantId || !date || !time || !people) {
       return NextResponse.json({ error: 'Faltan datos' }, { status: 400 });
     }
 
     const { data: existing } = await supabaseAdmin
-      .from('reservations')
+      .from('bookings')
       .select('id')
       .eq('restaurant_id', restaurantId)
       .eq('date', date)
       .eq('time', time)
-      .not('status', 'eq', 'cancelada')
+      .neq('status', 'cancelled')
       .maybeSingle();
 
     if (existing) {
        return NextResponse.json({ error: 'Horario no disponible.' }, { status: 409 });
     }
 
-    const { data: profile } = await supabaseAdmin
-        .from('client_profiles')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-    
-    if (!profile) return NextResponse.json({ error: 'Perfil no encontrado' }, { status: 400 });
-
     const { data, error } = await supabaseAdmin
-      .from('reservations')
+      .from('bookings')
       .insert({
         restaurant_id: restaurantId,
-        client_id: profile.id,
+        user_id: user.id,
         date,
         time,
-        people,
-        status: 'pendiente'
+        guests: people,
+        special_requests: specialRequests || '',
+        status: 'pending'
       })
       .select()
       .single();
@@ -73,22 +66,22 @@ export async function GET(request: Request) {
         const { searchParams } = new URL(request.url);
         const dateFilter = searchParams.get('date');
 
-        // 1. Verificar si es Restaurante
-        const { data: restProfile } = await supabaseAdmin
-            .from('restaurant_profiles')
+        // 1. Verificar si es Dueño de Restaurante
+        const { data: myRestaurant } = await supabaseAdmin
+            .from('restaurants')
             .select('id')
-            .eq('user_id', user.id)
+            .eq('owner_id', user.id)
             .maybeSingle();
 
-        if (restProfile) {
+        if (myRestaurant) {
             // Es restaurante: Devolver reservas de su local
             let query = supabaseAdmin
-                .from('reservations')
+                .from('bookings')
                 .select(`
                     *,
-                    client_profiles ( full_name, phone )
-                `)
-                .eq('restaurant_id', restProfile.id)
+                    users ( email )
+                `) // Join with users to at least get email
+                .eq('restaurant_id', myRestaurant.id)
                 .order('time', { ascending: true });
             
             if (dateFilter) {
@@ -100,29 +93,18 @@ export async function GET(request: Request) {
             return NextResponse.json(data);
         }
 
-        // 2. Verificar si es Cliente
-        const { data: clientProfile } = await supabaseAdmin
-            .from('client_profiles')
-            .select('id')
+        // 2. Si no es restaurante, es Cliente: Devolver sus propias reservas
+        const { data, error } = await supabaseAdmin
+            .from('bookings')
+            .select(`
+                *,
+                restaurants ( name )
+            `)
             .eq('user_id', user.id)
-            .maybeSingle();
+            .order('date', { ascending: false });
         
-        if (clientProfile) {
-            // Es cliente: Devolver sus propias reservas
-            const { data, error } = await supabaseAdmin
-                .from('reservations')
-                .select(`
-                    *,
-                    restaurant_profiles ( name )
-                `)
-                .eq('client_id', clientProfile.id)
-                .order('date', { ascending: false });
-            
-            if (error) throw error;
-            return NextResponse.json(data);
-        }
-
-        return NextResponse.json([]); 
+        if (error) throw error;
+        return NextResponse.json(data);
 
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
@@ -139,32 +121,23 @@ export async function DELETE(request: Request) {
 
         if (!id) return NextResponse.json({ error: 'ID requerido' }, { status: 400 });
 
-        const { data: profile } = await supabaseAdmin
-            .from('client_profiles')
-            .select('id')
-            .eq('user_id', user.id)
-            .single();
-        
-        if (!profile) return NextResponse.json({ error: 'Perfil no encontrado' }, { status: 403 });
-
-        const { data: reservation } = await supabaseAdmin
-            .from('reservations')
-            .select('client_id')
+        // Verificar si es dueño de la reserva
+        const { data: booking } = await supabaseAdmin
+            .from('bookings')
+            .select('user_id')
             .eq('id', id)
             .single();
-            
-        if (!reservation || reservation.client_id !== profile.id) {
-             return NextResponse.json({ error: 'No tienes permiso para cancelar esta reserva' }, { status: 403 });
+
+        if (booking && booking.user_id === user.id) {
+             const { error } = await supabaseAdmin
+                .from('bookings')
+                .update({ status: 'cancelled' })
+                .eq('id', id);
+            if (error) throw error;
+            return NextResponse.json({ success: true });
         }
 
-        const { error } = await supabaseAdmin
-            .from('reservations')
-            .update({ status: 'cancelada' })
-            .eq('id', id);
-        
-        if (error) throw error;
-
-        return NextResponse.json({ success: true });
+        return NextResponse.json({ error: 'No tienes permiso para cancelar esta reserva' }, { status: 403 });
 
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
@@ -182,30 +155,36 @@ export async function PUT(request: Request) {
         if (!id || !status) return NextResponse.json({ error: 'Faltan datos' }, { status: 400 });
 
         // Verificar si es dueño del restaurante
-        const { data: restProfile } = await supabaseAdmin
-            .from('restaurant_profiles')
+        const { data: myRestaurant } = await supabaseAdmin
+            .from('restaurants')
             .select('id')
-            .eq('user_id', user.id)
+            .eq('owner_id', user.id)
             .maybeSingle();
 
-        if (!restProfile) {
+        if (!myRestaurant) {
             return NextResponse.json({ error: 'Solo restaurantes pueden modificar reservas' }, { status: 403 });
         }
 
         // Verificar que la reserva pertenece a su restaurante
-        const { data: reservation } = await supabaseAdmin
-            .from('reservations')
+        const { data: booking } = await supabaseAdmin
+            .from('bookings')
             .select('restaurant_id')
             .eq('id', id)
             .single();
 
-        if (!reservation || reservation.restaurant_id !== restProfile.id) {
+        if (!booking || booking.restaurant_id !== myRestaurant.id) {
             return NextResponse.json({ error: 'No tienes permiso sobre esta reserva' }, { status: 403 });
         }
         
+        // Mapear status si es necesario (ej: confirmado -> confirmed)
+        // Asumo que el frontend envía los strings correctos o los mapeo aquí
+        let dbStatus = status;
+        if (status === 'confirmada') dbStatus = 'confirmed';
+        if (status === 'rechazada' || status === 'cancelada') dbStatus = 'cancelled';
+
         const { error } = await supabaseAdmin
-            .from('reservations')
-            .update({ status })
+            .from('bookings')
+            .update({ status: dbStatus })
             .eq('id', id);
 
         if (error) throw error;

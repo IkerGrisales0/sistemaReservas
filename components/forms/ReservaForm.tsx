@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabaseClient';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import { createReservation } from '@/services/reservasService';
+import { translateError } from '@/lib/utils';
 
 export default function ReservaForm({ restauranteId }: { restauranteId: string }) {
   const router = useRouter();
@@ -67,7 +68,8 @@ export default function ReservaForm({ restauranteId }: { restauranteId: string }
       if (err.message === 'No autorizado' || err.message === 'Unauthorized') {
          router.push('/login');
       } else {
-         setError(err.message || 'Hubo un error al crear la reserva.');
+         const errorMessage = translateError(err.message);
+         setError(errorMessage || 'Hubo un error al crear la reserva.');
       }
     } finally {
       setLoading(false);
@@ -84,7 +86,7 @@ export default function ReservaForm({ restauranteId }: { restauranteId: string }
           Fecha: {formData.date} a las {formData.time}<br/>
           Personas: {formData.guests}
         </p>
-        <Button onClick={() => window.location.href = '/mis-reservas'} className="mt-4 bg-green-600 hover:bg-green-700">Ver Mis Reservas</Button>
+        <Button onClick={() => window.location.href = '/mis-reservas'} className="mt-4 bg-emerald-500 hover:bg-emerald-600">Ver Mis Reservas</Button>
       </div>
     );
   }

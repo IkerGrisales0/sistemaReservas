@@ -21,19 +21,20 @@ export async function POST(request: Request) {
         email,
         password,
         email_confirm: true, // Auto-confirmar para evitar bloqueo en demo
-        user_metadata: { name }
+        user_metadata: { name, phone }
       });
 
       if (authError) throw authError;
       if (!authData.user) throw new Error('No se pudo crear el usuario');
 
       const userId = authData.user.id;
+      const dbRole = role === 'restaurante' ? 'restaurant' : 'customer';
 
       // 2. Insertar en tabla pública users
       const { error: userError } = await supabaseAdmin.from('users').insert({
         id: userId,
         email,
-        role: role || 'cliente'
+        role: dbRole
       });
 
       if (userError) {
@@ -43,24 +44,19 @@ export async function POST(request: Request) {
       }
 
       // 3. Crear perfil
-      if ((role || 'cliente') === 'cliente') {
-        const { error: profileError } = await supabaseAdmin.from('client_profiles').insert({
-          user_id: userId,
-          full_name: name,
-          phone
-        });
-        if (profileError) throw profileError;
-      } else if (role === 'restaurante') {
+      if (dbRole === 'restaurant') {
          // Crear perfil de restaurante
-         const { error: profileError } = await supabaseAdmin.from('restaurant_profiles').insert({
-            user_id: userId,
-            name: name, // Usamos el nombre del registro como nombre del restaurante inicial
-            location: address || '',
-            cuisine: 'Variada', // Default value
-            price_range: 'medio'
+         const { error: profileError } = await supabaseAdmin.from('restaurants').insert({
+            owner_id: userId,
+            name: name, 
+            address: address || 'Sin dirección',
+            phone: phone,
+            email: email,
+            cuisine_type: 'Variada'
          });
          if (profileError) throw profileError;
       }
+      // Cliente no necesita tabla extra en tu esquema SQL
 
       return NextResponse.json({ success: true, message: 'Usuario registrado correctamente' });
     }
@@ -80,8 +76,10 @@ export async function POST(request: Request) {
         .select('role')
         .eq('id', data.session.user.id)
         .single();
+      
+      const appRole = userData?.role === 'restaurant' ? 'restaurante' : 'cliente';
 
-      return NextResponse.json({ success: true, session: data.session, role: userData?.role || 'cliente' });
+      return NextResponse.json({ success: true, session: data.session, role: appRole });
     }
 
     return NextResponse.json({ error: 'Acción no válida' }, { status: 400 });
@@ -108,7 +106,8 @@ export async function GET(request: Request) {
         .eq('id', user.id)
         .single();
     
-    return NextResponse.json({ role: userData?.role || 'cliente' });
+    const appRole = userData?.role === 'restaurant' ? 'restaurante' : 'cliente';
+    return NextResponse.json({ role: appRole });
 
   } catch (error: any) {
       return NextResponse.json({ error: error.message }, { status: 500 });

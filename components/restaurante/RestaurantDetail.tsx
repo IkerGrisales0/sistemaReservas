@@ -44,7 +44,7 @@ export function RestaurantDetail({ restaurant, onBack, onBooking }: RestaurantDe
           <ImageWithFallback
             src={images[currentImageIndex]}
             alt={restaurant.nombre}
-            className="detail-main-image w-full h-[400px] object-cover rounded-lg"
+            className="detail-main-image w-full h-[250px] md:h-[400px] object-cover rounded-lg"
           />
           {images.length > 1 && (
             <>
@@ -99,7 +99,7 @@ export function RestaurantDetail({ restaurant, onBack, onBooking }: RestaurantDe
 
             <button 
                 onClick={onBooking}
-                className="w-full bg-green-600 text-white py-3 rounded-lg font-bold text-lg hover:bg-green-700 transition"
+                className="w-full bg-emerald-500 text-white py-3 rounded-lg font-bold text-lg hover:bg-emerald-600 transition"
             >
                 Reservar Mesa
             </button>

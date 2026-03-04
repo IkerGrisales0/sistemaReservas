@@ -84,7 +84,7 @@ body {
 .navbar {
   background-color: var(--color-white);
   border-bottom: 1px solid var(--color-neutral-200);
-  padding: 1rem;
+  padding: 0.75rem 1rem;
 }
 .navbar-container {
   max-width: 1280px;
@@ -92,6 +92,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap; /* Allow wrapping only if really needed, but ideally prevent it */
+  gap: 0.5rem;
 }
 .navbar-logo {
   display: flex;
@@ -101,20 +103,30 @@ body {
   border: none;
   cursor: pointer;
   transition: opacity 0.2s;
+  flex-shrink: 0;
 }
 .navbar-logo:hover { opacity: 0.8; }
 .navbar-logo-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 40px;
-  width: 40px;
+  height: 32px;
+  width: 32px;
   border-radius: var(--border-radius-full);
   background-color: var(--color-green);
   color: var(--color-white);
 }
-.navbar-logo-text { font-size: 1.25rem; font-weight: 600; color: #000000; }
-.navbar-actions { display: flex; align-items: center; gap: 0.75rem; }
+@media (min-width: 640px) {
+    .navbar-logo-icon { height: 40px; width: 40px; }
+}
+.navbar-logo-text { font-size: 1rem; font-weight: 600; color: #000000; }
+@media (min-width: 640px) {
+    .navbar-logo-text { font-size: 1.25rem; }
+}
+.navbar-actions { display: flex; align-items: center; gap: 0.5rem; }
+@media (min-width: 640px) {
+    .navbar-actions { gap: 0.75rem; }
+}
 
 /* Placeholder Styles */
 ::placeholder {
@@ -513,15 +525,27 @@ body {
 .detail-container {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: 1rem;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3rem;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
   align-items: start;
 }
+@media (min-width: 768px) {
+  .detail-container {
+    padding: 2rem;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+  }
+}
 .detail-image-section {
-  position: sticky;
-  top: 100px;
+  position: relative;
+}
+@media (min-width: 768px) {
+  .detail-image-section {
+    position: sticky;
+    top: 100px;
+  }
 }
 .detail-main-image {
   width: 100%;

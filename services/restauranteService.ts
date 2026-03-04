@@ -25,11 +25,11 @@ export async function getRestaurantes(filtro?: string): Promise<Restaurante[]> {
       id: d.id,
       nombre: d.name,
       descripcion: d.description || '',
-      ubicacion: d.location || '',
-      tipoComida: d.cuisine || 'Variada',
-      precio: (d.price_range === 'alto' ? 'alto' : d.price_range === 'bajo' ? 'bajo' : 'medio') as 'bajo'|'medio'|'alto',
+      ubicacion: d.address || '', 
+      tipoComida: d.cuisine_type || 'Variada',
+      precio: (d.average_price > 50 ? 'alto' : d.average_price > 20 ? 'medio' : 'bajo'),
       rating: 0,
-      imagen: '',
+      imagen: d.image_url || '',
       caracteristicas: []
     }));
 }
@@ -43,11 +43,11 @@ export async function getRestauranteById(id: string): Promise<Restaurante | unde
       id: data.id,
       nombre: data.name,
       descripcion: data.description || '',
-      ubicacion: data.location || '',
-      tipoComida: data.cuisine || 'Variada',
-      precio: (data.price_range === 'alto' ? 'alto' : data.price_range === 'bajo' ? 'bajo' : 'medio') as 'bajo'|'medio'|'alto',
+      ubicacion: data.address || '',
+      tipoComida: data.cuisine_type || 'Variada',
+      precio: (data.average_price > 50 ? 'alto' : data.average_price > 20 ? 'medio' : 'bajo'),
       rating: 0,
-      imagen: '',
+      imagen: data.image_url || '',
       caracteristicas: []
     };
 }

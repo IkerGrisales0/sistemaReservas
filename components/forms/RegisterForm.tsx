@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import Swal from "sweetalert2";
 import Link from 'next/link';
 import { registerUser } from "@/services/authService";
+import { translateError } from "@/lib/utils";
 
 // Base schema for shared fields
 const baseSchema = z.object({
@@ -68,10 +69,11 @@ export default function RegisterForm() {
     reset({ role: newRole }); 
   };
 
-  const onSubmit = async (data: FormData) => {
+
+const onSubmit = async (data: FormData) => {
     setLoading(true);
     try {
-      const address = data.role === 'restaurante' ? (data as RestaurantFormData).address : undefined;
+      const address = data.role === 'restaurante' ? (data as any).address : undefined;
       await registerUser(data.email, data.password, data.name, data.phone, data.role, address);
       
       Swal.fire({
@@ -80,13 +82,14 @@ export default function RegisterForm() {
         text: "Bienvenido a ReservaFácil",
         confirmButtonColor: "#10b981",
       });
-      router.push("/login"); // Fixed redirection to login implies successful creation
+      router.push("/login"); 
     } catch (error: any) {
       console.error(error);
+      const errorMessage = translateError(error.message);
       Swal.fire({
         icon: "error",
-        title: "Error",
-        text: error.message || "Hubo un problema al registrar tu cuenta",
+        title: "Error de registro",
+        text: errorMessage || "Hubo un problema al registrar tu cuenta",
         confirmButtonColor: "#ef4444",
       });
     } finally {
@@ -104,7 +107,7 @@ export default function RegisterForm() {
           onClick={() => handleRoleChange('cliente')}
           className={`flex-1 py-2 text-sm font-medium rounded-md transition-all ${
             role === 'cliente' 
-              ? 'bg-white text-green-600 shadow-sm' 
+              ? 'bg-white text-emerald-600 shadow-sm' 
               : 'text-gray-500 hover:text-gray-700'
           }`}
         >
@@ -115,7 +118,7 @@ export default function RegisterForm() {
           onClick={() => handleRoleChange('restaurante')}
           className={`flex-1 py-2 text-sm font-medium rounded-md transition-all ${
             role === 'restaurante' 
-              ? 'bg-white text-green-600 shadow-sm' 
+              ? 'bg-white text-emerald-600 shadow-sm' 
               : 'text-gray-500 hover:text-gray-700'
           }`}
         >

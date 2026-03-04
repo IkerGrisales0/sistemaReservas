@@ -1,4 +1,4 @@
-export type UserRole = 'cliente' | 'restaurante' | 'admin';
+export type UserRole = 'customer' | 'restaurant' | 'admin';
 
 export interface User {
   id: string;
@@ -7,43 +7,33 @@ export interface User {
   created_at: string;
 }
 
-export interface ClientProfile {
-  id: string;
-  user_id: string;
-  full_name: string;
-  phone?: string;
-}
+// Eliminamos ClientProfile ya que tu SQL usa solo 'users' por ahora
+// O podemos asumir que la info del cliente vive en auth.users metadata
 
-export interface RestaurantProfile {
+export interface Restaurant {
   id: string;
-  user_id: string;
+  owner_id: string;
   name: string;
-  location?: string;
-  cuisine?: string;
-  price_range?: string;
   description?: string;
-  // Fields not in SQL but needed for frontend compatibility (can be joined or computed)
-  rating?: number;
-  imagen?: string; 
+  address: string;
+  phone?: string;
+  email?: string;
+  image_url?: string;
+  opening_time?: string;
+  closing_time?: string;
+  cuisine_type?: string;
+  average_price?: number;
+  created_at: string;
 }
 
-export interface RestaurantHour {
+export interface Booking {
   id: string;
   restaurant_id: string;
-  day_of_week: number;
-  open_time: string;
-  close_time: string;
-}
-
-export type ReservationStatus = 'pendiente' | 'confirmada' | 'cancelada' | 'rechazada';
-
-export interface Reservation {
-  id: string;
-  restaurant_id: string;
-  client_id: string;
+  user_id: string;
   date: string;
   time: string;
-  people: number;
-  status: ReservationStatus;
+  guests: number;
+  special_requests?: string;
+  status: 'pending' | 'confirmed' | 'cancelled';
   created_at: string;
 }

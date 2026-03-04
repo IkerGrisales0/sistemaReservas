@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     // 1. Obtener restaurante por ID
     if (id) {
       const { data, error } = await supabaseAdmin
-        .from('restaurant_profiles') // Tabla definida en SQL
+        .from('restaurants')
         .select('*')
         .eq('id', id)
         .single();
@@ -19,11 +19,12 @@ export async function GET(request: Request) {
       return NextResponse.json(data);
     }
 
-    // 2. Listar con filtros search (nombre, ubicación, cocina)
-    let query = supabaseAdmin.from('restaurant_profiles').select('*');
+    // 2. Listar con filtros search
+    let query = supabaseAdmin.from('restaurants').select('*');
 
     if (search) {
-      query = query.or(`name.ilike.%${search}%,location.ilike.%${search}%,cuisine.ilike.%${search}%`);
+      // Ajustar nombres de columnas a tu SQL
+      query = query.or(`name.ilike.%${search}%,address.ilike.%${search}%,cuisine_type.ilike.%${search}%`);
     }
 
     const { data, error } = await query;

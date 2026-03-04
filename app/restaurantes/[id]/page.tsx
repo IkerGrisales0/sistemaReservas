@@ -8,6 +8,7 @@ import { RestaurantDetail } from '@/components/restaurante/RestaurantDetail';
 import { BookingModal } from '@/components/ui/BookingModal';
 import { supabase } from '@/lib/supabaseClient';
 import { createReservation } from '@/services/reservasService';
+import { translateError } from '@/lib/utils';
 import Swal from 'sweetalert2';
 
 export default function RestaurantePage() {
@@ -48,22 +49,39 @@ export default function RestaurantePage() {
         }
 
         if (!restaurante) return;
+        
+        const specialRequests = bookingData.endTime 
+            ? `Reserva de ${bookingData.time} hasta ${bookingData.endTime}` 
+            : '';
 
         await createReservation(
             restaurante.id,
             user.id,
             bookingData.date,
             bookingData.time,
-            bookingData.guests
+            bookingData.guests,
+            specialRequests
         );
 
         setShowModal(false);
-        Swal.fire('¡Reserva Confirmada!', `Te esperamos el ${bookingData.date} a las ${bookingData.time}`, 'success');
+        Swal.fire({
+            title: '¡Reserva Confirmada!',
+            text: `Te esperamos el ${bookingData.date} a las ${bookingData.time}`,
+            icon: 'success',
+            confirmButtonColor: '#10b981'
+        });
+
       } catch (error: any) {
         console.error(error);
-        Swal.fire('Error', error.message || 'No se pudo crear la reserva', 'error');
+        const errorMessage = translateError(error.message);
+        Swal.fire({
+            title: 'Error',
+            text: errorMessage || 'No se pudo crear la reserva',
+            icon: 'error',
+            confirmButtonColor: '#ef4444'
+        });
       }
-  }
+  };
 
   if (loading) return <div className="p-8 text-center text-gray-500">Cargando restaurante...</div>;
   if (!restaurante) return <div className="p-8 text-center text-red-500">Restaurante no encontrado</div>;

@@ -49,30 +49,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
-    // Safety timeout prevents infinite loading (3s max)
+    // Safety timeout prevents infinite loading (5s max)
     const timeout = setTimeout(() => {
         if (mounted && loading) {
             console.warn("Auth timeout - forcing load complete");
             setLoading(false);
         }
-    }, 3000);
+    }, 5000);
 
-    const initAuth = async () => {
+    // Initial session check (optimistic)
+    const initSession = async () => {
         try {
             const { data: { session } } = await supabase.auth.getSession();
-            if (session && mounted) {
-                setSession(session);
-                setUser(session.user);
-                await fetchRole(session.access_token);
+            if (mounted && session) {
+                 setSession(session);
+                 setUser(session.user);
+                 // Start fetching role immediately but don't block
+                 fetchRole(session.access_token).then(() => {
+                     if (mounted) setLoading(false);
+                 });
+            } else if (mounted) {
+                 // No session, stop loading
+                 setLoading(false);
             }
         } catch (e) {
-            console.error("Auth init error", e);
-        } finally {
+            console.error("Session check error", e);
             if (mounted) setLoading(false);
         }
     };
-
-    initAuth();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!mounted) return;
@@ -81,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null);
 
       if (session?.user) {
+         // If we have a session, we need the role
          await fetchRole(session.access_token);
          setLoading(false);
       } else {
@@ -88,6 +93,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setLoading(false);
       }
     });
+
+    // Run init check to be sure (sometimes onAuthStateChange is slightly delayed or redundant)
+    // initSession(); 
+    // Actually, onAuthStateChange fires immediately with current session in most recent Supabase versions.
+    // However, to be safe and explicit, letting onAuthStateChange handle it is better.
+    // If we want to avoid the "flash", we can trust onAuthStateChange.
 
     return () => {
         mounted = false;

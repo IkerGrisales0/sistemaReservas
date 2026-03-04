@@ -9,4 +9,6 @@ export interface Restaurante {
     imagen: string;
     images?: string[]; // Added support for carousel
     caracteristicas: string[];
+    opening_time?: string;
+    closing_time?: string;
 }

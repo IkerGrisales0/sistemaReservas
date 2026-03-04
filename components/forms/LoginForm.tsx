@@ -10,9 +10,10 @@ import Swal from "sweetalert2";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
 import { login } from "@/services/authService";
+import { translateError } from "@/lib/utils";
 
 const loginSchema = z.object({
-  email: z.string().min(1, "El email es requerido").email("Email inválido"),
+  email: z.string().min(1, "El email es requerido").email("Email inválido"), 
   password: z.string().min(6, "Mínimo 6 caracteres"),
 });
 
@@ -29,7 +30,7 @@ export default function LoginForm() {
     resolver: zodResolver(loginSchema),
   });
 
-  const onSubmit = async (data: LoginFormData) => {
+const onSubmit = async (data: LoginFormData) => {
     setLoading(true);
     try {
       await login(data.email, data.password);
@@ -41,13 +42,13 @@ export default function LoginForm() {
         timer: 1500
       });
       
-      // La redirección ahora es manejada por AuthContext
     } catch (error: any) {
       console.error(error);
+      const errorMessage = translateError(error.message || "Credenciales inválidas");
       Swal.fire({
         icon: "error",
         title: "Error",
-        text: error.message || "Credenciales inválidas",
+        text: errorMessage,
         confirmButtonColor: "#ef4444",
       });
     } finally {

@@ -9,12 +9,12 @@ async function getHeaders() {
     };
 }
 
-export async function createReservation(restaurantId: string, userId: string, date: string, time: string, people: number) {
+export async function createReservation(restaurantId: string, userId: string, date: string, time: string, people: number, specialRequests?: string) {
     const headers = await getHeaders();
     const res = await fetch('/api/reservas', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ restaurantId, date, time, people })
+        body: JSON.stringify({ restaurantId, date, time, people, specialRequests })
     });
     
     const data = await res.json();
@@ -34,11 +34,11 @@ export async function getReservasUsuario(userId: string): Promise<Reserva[]> {
     return data.map((r: any) => ({
         id: r.id,
         restauranteId: r.restaurant_id, 
-        restauranteNombre: r.restaurant_profiles?.name || 'Restaurante',
+        restauranteNombre: r.restaurants?.name || 'Restaurante',
         date: r.date,
         time: r.time,
-        guests: r.people,
-        status: r.status
+        guests: r.guests, // API returns guests
+        status: r.status // 'pending', 'confirmed', 'cancelled'
     }));
 }
 
@@ -69,13 +69,13 @@ export async function getReservasByRestaurante(restaurantId: string, date?: stri
     return data.map((r: any) => ({
         id: r.id,
         restauranteId: r.restaurant_id,
-        restauranteNombre: 'Mi Restaurante', // Opcional
-        clienteNombre: r.client_profiles?.full_name || 'Cliente',
-        clienteTelefono: r.client_profiles?.phone || '',
+        restauranteNombre: 'Mi Restaurante',
+        clienteNombre: r.users?.email || 'Cliente',
+        clienteTelefono: '', // No disponible en esquema actual
         date: r.date,
         time: r.time,
-        guests: r.people,
-        status: r.status
+        guests: r.guests,
+        status: r.status // 'pending', 'confirmed', 'cancelled'
     }));
 }
 

@@ -9,6 +9,11 @@ if (!supabaseUrl || !supabaseServiceKey || supabaseServiceKey.includes('PLACEHOL
   throw new Error('Supabase Service Role Key is not configured.');
 }
 
+if (!supabaseServiceKey.startsWith('ey')) {
+    console.warn('WARNING: The SUPABASE_SERVICE_ROLE_KEY does not start with "ey". It may be invalid.');
+    console.warn('Ensure you copied the "service_role" secret key, not the "anon" public key or a different token.');
+}
+
 // Cliente con privilegios de administrador (Service Role)
 // Úsalo solo en el servidor. Nunca en el cliente.
 export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {

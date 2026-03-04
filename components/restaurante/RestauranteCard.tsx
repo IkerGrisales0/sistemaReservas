@@ -32,7 +32,7 @@ export default function RestauranteCard({ restaurante }: { restaurante: Restaura
         <div className="restaurant-card-content">
             <div className="flex justify-between items-start mb-2">
                 <h3 className="text-lg font-bold text-gray-900">{restaurante.nombre}</h3>
-                <div className="flex items-center gap-1 bg-green-100 px-2 py-1 rounded text-green-700 text-sm font-bold">
+                <div className="flex items-center gap-1 bg-emerald-100 px-2 py-1 rounded text-emerald-700 text-sm font-bold">
                     <Star size={14} fill="currentColor" />
                     <span>{restaurante.rating || 4.5}</span>
                 </div>
